@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Downloader</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a0f;
+    color: #f0f0f5;
+    font-family: 'Arial', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container { width: 100%; max-width: 520px; }
+  .header { text-align: center; margin-bottom: 30px; }
+  .title { font-size: 28px; font-weight: 800; color: #ff2d55; margin-bottom: 6px; }
+  .subtitle { color: #7a7a9a; font-size: 13px; }
+  .card {
+    background: #1a1a24;
+    border: 1px solid #2a2a3a;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7a7a9a;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: #13131a;
+    border: 1.5px solid #2a2a3a;
+    border-radius: 10px;
+    color: white;
+    font-size: 14px;
+    padding: 13px 16px;
+    outline: none;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: #ff2d55; }
+  input[type="text"]::placeholder { color: #7a7a9a; }
+  .options { display: flex; gap: 8px; margin-bottom: 20px; }
+  select {
+    flex: 1;
+    background: #13131a;
+    border: 1.5px solid #2a2a3a;
+    border-radius: 10px;
+    color: white;
+    font-size: 13px;
+    padding: 10px 12px;
+    outline: none;
+    cursor: pointer;
+  }
+  .btn {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #ff2d55, #ff6b35);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .progress-wrap {
+    background: #13131a;
+    border-radius: 6px;
+    height: 6px;
+    margin: 16px 0;
+    display: none;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ff2d55, #00f5d4);
+    border-radius: 6px;
+    width: 0%;
+    transition: width 0.4s;
+  }
+  .status {
+    text-align: center;
+    font-size: 13px;
+    color: #00f5d4;
+    min-height: 20px;
+    margin-bottom: 10px;
+  }
+  .status.error { color: #ff4d6d; }
+  .result {
+    background: #1a1a24;
+    border: 1px solid #2a2a3a;
+    border-radius: 16px;
+    padding: 20px;
+    display: none;
+    text-align: center;
+  }
+  .result-title { font-size: 14px; margin-bottom: 14px; color: #7a7a9a; }
+  .save-btn {
+    display: inline-block;
+    padding: 12px 28px;
+    background: rgba(0,245,212,0.1);
+    border: 1.5px solid #00f5d4;
+    border-radius: 10px;
+    color: #00f5d4;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .save-btn:hover { background: rgba(0,245,212,0.2); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title">▶️ TikSave</div>
+    <div class="subtitle">Download TikTok videos & photos — no watermark</div>
+  </div>
+
+  <div class="card">
+    <label>TikTok URL</label>
+    <input type="text" id="urlInput" placeholder="https://www.tiktok.com/@user/video/..." />
+
+    <label>Options</label>
+    <div class="options">
+      <select id="quality">
+        <option value="hdplay">HD Quality</option>
+        <option value="play">SD Quality</option>
+      </select>
+      <select id="format">
+        <option value="video">🎬 Video</option>
+        <option value="photo">🖼️ Photos</option>
+        <option value="audio">🎵 Audio</option>
+      </select>
+    </div>
+
+    <button class="btn" id="downloadBtn" onclick="startDownload()">⬇️ Download</button>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="result" id="result">
+    <div class="result-title" id="resultText"></div>
+    <a class="save-btn" id="saveLink" href="#">💾 Save File</a>
+  </div>
+</div>
+
+<script>
+async function startDownload() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { alert('Please enter a TikTok URL!'); return; }
+
+  const quality = document.getElementById('quality').value;
+  const format = document.getElementById('format').value;
+  const btn = document.getElementById('downloadBtn');
+  const status = document.getElementById('status');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const result = document.getElementById('result');
+
+  btn.disabled = true;
+  status.className = 'status';
+  status.textContent = '⏳ Connecting...';
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '30%';
+  result.style.display = 'none';
+
+  try {
+    const resp = await fetch('/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, quality, format })
+    });
+
+    progressBar.style.width = '80%';
+    const data = await resp.json();
+
+    if (data.error) throw new Error(data.error);
+
+    progressBar.style.width = '100%';
+    status.textContent = '✅ Download complete!';
+
+    if (data.files) {
+      document.getElementById('resultText').textContent = `${data.files.length} photos saved in downloads/ folder`;
+      document.getElementById('saveLink').style.display = 'none';
+    } else {
+      document.getElementById('resultText').textContent = `File ready: ${data.file}`;
+      const saveLink = document.getElementById('saveLink');
+      saveLink.href = `/file/${data.file}`;
+      saveLink.style.display = 'inline-block';
+    }
+    result.style.display = 'block';
+
+  } catch (err) {
+    status.className = 'status error';
+    status.textContent = '❌ ' + err.message;
+    progressBar.style.background = '#ff4d6d';
+  }
+
+  btn.disabled = false;
+}
+
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startDownload();
+});
+</script>
+</body>
+</html>
